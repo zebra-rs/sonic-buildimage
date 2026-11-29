@@ -67,7 +67,7 @@ def document(tables):
 
 def read_config_db():
     """ All of CONFIG_DB, as flatten() has it. """
-    db = swsscommon.ConfigDBConnector()
+    db = swsscommon.ConfigDBConnector(use_unix_socket_path=True)
     db.connect()
     return flatten(db.get_config())
 
@@ -118,7 +118,7 @@ class ConfigDbMirror(threading.Thread):
 
     def subscribe(self):
         """ Every change of a key of CONFIG_DB, as a keyspace notification. """
-        conn = swsscommon.DBConnector("CONFIG_DB", 0)
+        conn = swsscommon.DBConnector("CONFIG_DB", 0, False)
         pubsub = conn.pubsub()
         pubsub.psubscribe("__keyspace@%d__:*" % conn.getDbId())
         # The connection is the pubsub's: it must live as long.

@@ -73,7 +73,7 @@ def do_work_zebra_rs():
         'cfg_mgr':   ConfigMgr(backend),
         'tf':        TemplateFabric(),
         'constants': read_constants(),
-        'state_db_conn': swsscommon.DBConnector("STATE_DB", 0)
+        'state_db_conn': swsscommon.DBConnector("STATE_DB", 0, False)
     }
     managers = [
         # Config DB managers
