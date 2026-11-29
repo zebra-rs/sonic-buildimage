@@ -1,0 +1,21 @@
+[Unit]
+Description=Writer of CONFIG_DB for zebra-rs
+Documentation=file:///usr/bin/zebra-rs-configdb-writer
+# It talks to zebra-rs in the bgp container and runs `config apply-patch`,
+# which needs CONFIG_DB. It does not need either to be up when it
+# starts: it waits for zebra-rs and tries again, so that a restart of
+# the bgp container does not take it down with it.
+After=database.service bgp.service config-setup.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+# `config apply-patch` changes the device's configuration: root, as for
+# an operator's `sudo config ...`.
+User=root
+ExecStart=/usr/bin/zebra-rs-configdb-writer
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=sonic.target

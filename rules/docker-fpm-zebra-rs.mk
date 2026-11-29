@@ -68,6 +68,13 @@ $(DOCKER_FPM_ZEBRA_RS)_BASE_IMAGE_FILES += rvtysh:/usr/bin/rvtysh
 # zebra-rs's own interactive shell, which FRR has no counterpart for:
 # `vty` on the host opens it in the bgp container.
 $(DOCKER_FPM_ZEBRA_RS)_BASE_IMAGE_FILES += vty:/usr/bin/vty
+# The writer of CONFIG_DB: a commit in zebra-rs that changes its `sonic`
+# subtree hands the change to this, which applies it with SONiC's
+# `config apply-patch`. It runs on the host, where the updater is, as a
+# service of its own; sonic_debian_extension.j2 enables the unit when the
+# routing stack is zebra-rs.
+$(DOCKER_FPM_ZEBRA_RS)_BASE_IMAGE_FILES += zebra-rs-configdb-writer:/usr/bin/zebra-rs-configdb-writer
+$(DOCKER_FPM_ZEBRA_RS)_BASE_IMAGE_FILES += zebra-rs-configdb-writer.service:/usr/lib/systemd/system/zebra-rs-configdb-writer.service
 
 # Traffic shift: TSA/TSB write BGP_DEVICE_GLOBAL in CONFIG_DB, which
 # bgpcfgd turns into policy entries, and TSC asks the container. None of

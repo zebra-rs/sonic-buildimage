@@ -1276,6 +1276,12 @@ sudo cp {{src}} $FILESYSTEM_ROOT/{{dst}}
 {% endif -%}
 {% endfor -%}
 
+{% if SONIC_ROUTING_STACK == "zebra-rs" %}
+# The writer of CONFIG_DB for zebra-rs: its script and unit are among the
+# files just copied (rules/docker-fpm-zebra-rs.mk).
+sudo LANG=C chroot $FILESYSTEM_ROOT systemctl enable zebra-rs-configdb-writer.service
+{% endif %}
+
 {% if sonic_asic_platform == "mellanox" %}
 declare -rA FW_FILE_MAP=( \
     [$MLNX_SPC_FW_FILE]="fw-SPC.mfa" \
