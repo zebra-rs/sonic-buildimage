@@ -24,6 +24,10 @@ RUN apt-get update && \
 {{ install_python_wheels(docker_fpm_zebra_rs_whls.split(' ')) }}
 {% endif %}
 
+# `--feature sonic` reads SONiC's models from the directory `sonic` under
+# zebra-rs's YANG path. They are the sonic-yang-models wheel's.
+RUN ln -s /usr/local/yang-models /usr/share/zebra-rs/yang/sonic
+
 COPY ["docker_init.sh", "/usr/bin/"]
 COPY ["zebra-rs", "/usr/share/sonic/templates"]
 COPY ["TSC", "/usr/bin/TSC"]

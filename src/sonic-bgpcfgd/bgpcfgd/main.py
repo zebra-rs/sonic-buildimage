@@ -37,6 +37,7 @@ from .runner import Runner, signal_handler
 from .template import TemplateFabric
 from .utils import read_constants
 from .frr import FRR
+from .config_db_mirror import ConfigDbMirror
 from .zebra_rs import ZebraRs
 from .dialect import is_zebra_rs
 from .vars import g_debug
@@ -103,6 +104,11 @@ def do_work_zebra_rs():
              "BGP_ALLOWED_PREFIXES, BGP_BBR, ADVERTISE_NETWORK, BGP_PROFILE, "
              "BGP_DEVICE_GLOBAL's WCMP and IDF isolation (TSA is honored), BGP_AGGREGATE_ADDRESS, SRV6, PREFIX_LIST, "
              "software BFD, set-src")
+
+    # The other path from CONFIG_DB to zebra-rs: every table as it is,
+    # under `sonic`, for zebra-rs's shell to show. It stops by itself
+    # when zebra-rs has no such subtree.
+    ConfigDbMirror().start()
 
     runner = Runner(common_objs['cfg_mgr'])
     for mgr in managers:

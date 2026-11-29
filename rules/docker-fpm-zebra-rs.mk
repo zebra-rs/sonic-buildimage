@@ -15,6 +15,11 @@ $(DOCKER_FPM_ZEBRA_RS)_PATH = $(DOCKERS_PATH)/$(DOCKER_FPM_ZEBRA_RS_STEM)
 $(DOCKER_FPM_ZEBRA_RS)_DEPENDS += $(ZEBRA_RS) $(SWSS)
 # bgpcfgd drives zebra-rs from CONFIG_DB at runtime, as it does FRR.
 $(DOCKER_FPM_ZEBRA_RS)_PYTHON_WHEELS += $(SONIC_BGPCFGD)
+# SONiC's YANG models, the schema of zebra-rs's `sonic` configuration
+# subtree (`--feature sonic`): the wheel puts them in
+# /usr/local/yang-models, where the Dockerfile links them into
+# zebra-rs's YANG path.
+$(DOCKER_FPM_ZEBRA_RS)_PYTHON_WHEELS += $(SONIC_YANG_MODELS_PY3)
 $(DOCKER_FPM_ZEBRA_RS)_DBG_DEPENDS = $($(DOCKER_SWSS_LAYER_TRIXIE)_DBG_DEPENDS)
 $(DOCKER_FPM_ZEBRA_RS)_DBG_DEPENDS += $(SWSS_DBG) $(LIBSWSSCOMMON_DBG)
 
