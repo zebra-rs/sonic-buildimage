@@ -5,7 +5,13 @@ Documentation=file:///usr/bin/zebra-rs-configdb-writer
 # which needs CONFIG_DB. It does not need either to be up when it
 # starts: it waits for zebra-rs and tries again, so that a restart of
 # the bgp container does not take it down with it.
-After=database.service bgp.service config-setup.service
+#
+# So there is no After= here, and there must not be one on bgp.service:
+# bgp.service is ordered after interfaces-config.service, which is
+# ordered after sonic.target, which as a target is ordered after
+# whatever it wants, this unit included. With After=bgp.service that is
+# a cycle, which systemd breaks at boot by dropping a start job, this
+# unit's or another's.
 StartLimitIntervalSec=0
 
 [Service]
