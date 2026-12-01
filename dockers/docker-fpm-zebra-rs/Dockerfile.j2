@@ -4,12 +4,23 @@ ARG BASE=docker-swss-layer-trixie-{{DOCKER_USERNAME}}:{{DOCKER_USERTAG}}
 FROM $BASE AS base
 
 ARG docker_container_name
+ARG frr_user_uid
+ARG frr_user_gid
 
 # Make apt-get non-interactive
 ENV DEBIAN_FRONTEND=noninteractive
 
+# libcap2-bin: docker_init.sh gives zebra-rs its capabilities (setcap).
 RUN apt-get update && \
-    apt-get install -y logrotate
+    apt-get install -y logrotate libcap2-bin
+
+# The routing stack's user. zebra-rs runs as it, not as root: SONiC's
+# host firewall (caclmgrd) lets only this uid connect to fpmsyncd on
+# 127.0.0.1:2620, and drops everyone else. The uid and gid are the ones
+# docker-fpm-frr gives its `frr` user (FRR_USER_UID, FRR_USER_GID in
+# rules/config), and the name is kept so that both containers have it.
+RUN groupadd -g ${frr_user_gid} frr
+RUN useradd -u ${frr_user_uid} -g ${frr_user_gid} -M -s /bin/false frr
 
 {% if docker_fpm_zebra_rs_debs.strip() -%}
 # Copy locally-built Debian package dependencies

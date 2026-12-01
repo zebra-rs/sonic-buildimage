@@ -18,6 +18,19 @@ CFGGEN_PARAMS=" \
 "
 sonic-cfggen $CFGGEN_PARAMS
 
+# zebra-rs runs as `frr` (supervisord.conf.j2), so it needs what root had
+# by being root, as capabilities on the binary: to bind BGP's port, to
+# program the kernel's routes, and for its raw sockets. They are set
+# here, at each start, and not in the image, where a copy between build
+# stages can lose a file's capabilities without a word.
+#
+# Only capabilities the container has can be on the binary: with one
+# that is missing from the bounding set (NET_BROADCAST is, and zebra-rs's
+# own package sets it) the exec fails with EPERM.
+setcap cap_net_bind_service,cap_net_admin,cap_net_raw=ep /usr/bin/zebra-rs
+# `save` writes the configuration file back.
+chown -R frr:frr /etc/zebra-rs
+
 update_default_gw()
 {
    # Carried over verbatim from docker-fpm-frr, and for the same reason:

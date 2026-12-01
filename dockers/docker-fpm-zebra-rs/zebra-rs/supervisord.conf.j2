@@ -44,8 +44,13 @@ dependent_startup=true
 {# --feature sonic: CONFIG_DB's tables are a subtree, `sonic`, of
    zebra-rs's configuration, with SONiC's YANG models as its schema.
    bgpcfgd keeps it a copy of CONFIG_DB (config_db_mirror.py). #}
+{# user=frr: SONiC's host firewall lets only the routing stack's uid
+   connect to fpmsyncd (caclmgrd, FRR_LOOPBACK_TCP_DROP_PORTS). As root
+   the FPM connection is dropped and no route reaches the ASIC.
+   docker_init.sh gives the binary the capabilities it needs instead. #}
 [program:zebra-rs]
 command=/usr/bin/zebra-rs --claim-main-bgp --feature sonic --config-file /etc/zebra-rs/zebra-rs.conf
+user=frr
 priority=4
 autostart=false
 autorestart=false
