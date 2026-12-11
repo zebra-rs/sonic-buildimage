@@ -155,3 +155,7 @@
 	path = platform/broadcom/saibcm-modules
 	url = https://github.com/sonic-net/saibcm-modules.git
 	branch = sdk-6.5.37-xgs
+[submodule "src/sonic-zebra-rs/zebra-rs"]
+	path = src/sonic-zebra-rs/zebra-rs
+	url = https://github.com/zebra-rs/zebra-rs.git
+	branch = main

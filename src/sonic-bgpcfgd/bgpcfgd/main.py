@@ -37,6 +37,9 @@ from .runner import Runner, signal_handler
 from .template import TemplateFabric
 from .utils import read_constants
 from .frr import FRR
+from .config_db_mirror import ConfigDbMirror
+from .zebra_rs import ZebraRs
+from .dialect import is_zebra_rs
 from .vars import g_debug
 
 
@@ -51,8 +54,76 @@ def load_custom_managers(common_objs):
     return module.get_managers(common_objs)
 
 
+def do_work_zebra_rs():
+    """
+    Main function when the routing stack is zebra-rs.
+
+    Only the managers whose templates have been ported to the zebra-rs
+    dialect are started. The rest emit FRR syntax from Python or from
+    templates that have no zebra-rs counterpart yet; starting them would
+    push text the daemon rejects, and since a zebra-rs commit is atomic a
+    single rejected line discards everything else in the same batch.
+    Leaving a manager out means its CONFIG_DB table is ignored, which is
+    logged here once rather than failing on every event.
+    """
+    backend = ZebraRs()
+    backend.wait_for_daemons(seconds=20)
+    common_objs = {
+        'directory': Directory(),
+        'cfg_mgr':   ConfigMgr(backend),
+        'tf':        TemplateFabric(),
+        'constants': read_constants(),
+        'state_db_conn': swsscommon.DBConnector("STATE_DB", 0, False)
+    }
+    managers = [
+        # Config DB managers
+        BGPDataBaseMgr(common_objs, "CONFIG_DB", swsscommon.CFG_DEVICE_METADATA_TABLE_NAME),
+        BGPDataBaseMgr(common_objs, "CONFIG_DB", swsscommon.CFG_DEVICE_NEIGHBOR_METADATA_TABLE_NAME),
+        # The peer managers wait for PORT since they learned unnumbered
+        # peers (a neighbor named by its interface): without this table
+        # in the directory no peer is ever configured.
+        BGPDataBaseMgr(common_objs, "CONFIG_DB", swsscommon.CFG_PORT_TABLE_NAME),
+        # Interface managers
+        InterfaceMgr(common_objs, "CONFIG_DB", swsscommon.CFG_INTF_TABLE_NAME),
+        InterfaceMgr(common_objs, "CONFIG_DB", swsscommon.CFG_LOOPBACK_INTERFACE_TABLE_NAME),
+        InterfaceMgr(common_objs, "CONFIG_DB", swsscommon.CFG_VLAN_INTF_TABLE_NAME),
+        InterfaceMgr(common_objs, "CONFIG_DB", swsscommon.CFG_LAG_INTF_TABLE_NAME),
+        InterfaceMgr(common_objs, "CONFIG_DB", swsscommon.CFG_VOQ_INBAND_INTERFACE_TABLE_NAME),
+        InterfaceMgr(common_objs, "CONFIG_DB", swsscommon.CFG_VLAN_SUB_INTF_TABLE_NAME),
+        # Device Global Manager: TSA. Its W-ECMP and IDF isolation halves
+        # are refused under zebra-rs (managers_device_global.py).
+        DeviceGlobalCfgMgr(common_objs, "CONFIG_DB", swsscommon.CFG_BGP_DEVICE_GLOBAL_TABLE_NAME),
+        # Peer Managers — the template families ported so far
+        BGPPeerMgrBase(common_objs, "CONFIG_DB", swsscommon.CFG_BGP_NEIGHBOR_TABLE_NAME, "general", True),
+        BGPPeerMgrBase(common_objs, "CONFIG_DB", "BGP_PEER_RANGE", "dynamic", False),
+        BGPPeerMgrBase(common_objs, "CONFIG_DB", "BGP_SENTINELS", "sentinels", False),
+        # Static Route Managers. The APPL_DB one is fed by staticroutebfd
+        # on FRR; nothing writes that table in the zebra-rs container yet,
+        # and it is subscribed so that a route put there is still honored.
+        StaticRouteMgr(common_objs, "CONFIG_DB", "STATIC_ROUTE"),
+        StaticRouteMgr(common_objs, "APPL_DB", "STATIC_ROUTE"),
+    ]
+    log_warn("zebra-rs: not ported yet, their tables are ignored: "
+             "BGP_INTERNAL_NEIGHBOR, BGP_MONITORS, BGP_VOQ_CHASSIS_NEIGHBOR, "
+             "BGP_ALLOWED_PREFIXES, BGP_BBR, ADVERTISE_NETWORK, BGP_PROFILE, "
+             "BGP_DEVICE_GLOBAL's WCMP and IDF isolation (TSA is honored), BGP_AGGREGATE_ADDRESS, SRV6, PREFIX_LIST, "
+             "software BFD, set-src")
+
+    # The other path from CONFIG_DB to zebra-rs: every table as it is,
+    # under `sonic`, for zebra-rs's shell to show. It stops by itself
+    # when zebra-rs has no such subtree.
+    ConfigDbMirror().start()
+
+    runner = Runner(common_objs['cfg_mgr'])
+    for mgr in managers:
+        runner.add_manager(mgr)
+    runner.run()
+
+
 def do_work():
     """ Main function """
+    if is_zebra_rs():
+        return do_work_zebra_rs()
     st_rt_timer = StaticRouteTimer()
     thr = threading.Thread(target = st_rt_timer.run)
     thr.start()

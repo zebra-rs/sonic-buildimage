@@ -33,10 +33,15 @@ $(DOCKER_FPM_FRR)_FAST_SHUTDOWN_BEFORE = swss
 $(DOCKER_FPM_FRR)_FAST_SHUTDOWN_AFTER = radv
 
 SONIC_DOCKER_IMAGES += $(DOCKER_FPM_FRR)
-SONIC_INSTALL_DOCKER_IMAGES += $(DOCKER_FPM_FRR)
-
 SONIC_DOCKER_DBG_IMAGES += $(DOCKER_FPM_FRR_DBG)
+
+# docker-fpm-zebra-rs takes the same container name and service slot, so
+# exactly one of the two is installed: this one unless
+# SONIC_ROUTING_STACK is zebra-rs (rules/docker-fpm-zebra-rs.mk).
+ifneq ($(SONIC_ROUTING_STACK), zebra-rs)
+SONIC_INSTALL_DOCKER_IMAGES += $(DOCKER_FPM_FRR)
 SONIC_INSTALL_DOCKER_DBG_IMAGES += $(DOCKER_FPM_FRR_DBG)
+endif
 
 $(DOCKER_FPM_FRR)_CONTAINER_NAME = bgp
 $(DOCKER_FPM_FRR)_RUN_OPT += -t --cap-add=NET_ADMIN --cap-add=SYS_ADMIN
